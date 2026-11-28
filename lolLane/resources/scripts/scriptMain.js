@@ -341,21 +341,35 @@ async function rollLine(deleteLastLog){
       for(let i = 0; i < registeredPlayerList.teamA.length; i++){
         result.push(registeredPlayerList.teamA[i]);
       }
-      while(true){
+
+      let attempt = 0;
+      while(attempt < 10000){
+        attempt++;
         shuffle(result);
 
-        // last place pity
-        let lastPlacePity = 0; let lastPlayer = result.at(-1);
-        for(let i = 0; i < rollLog.length; i++){
-          if(rollLog.at(-1-i).mode != 'vs5_sel') break;
-          if(rollLog.at(-1-i).team[`${registeredPlayerList.teamA.length}등`] == lastPlayer){
-            lastPlacePity++;
+        // strong pity
+        let dp = [2, 1, 0, -1, -2];
+        for(let i = 0; i < result.length; i++){
+          let pn = result.at(i);
+          for(let j = 0; j < Math.min(4, rollLog.length); j++){
+            let lw = rollLog.at(-1-j);
+            if(lw.mode != 'vs5_sel') break;
+
+            let l = lw.team;
+            for(let el in l){
+              if(l[el] == pn){ dp[i] += 3 - Number(el[0]); }
+            }
           }
         }
 
-        if(Math.random() < Math.pow(0.5, lastPlacePity)) break;
-        else{ shuffle(result); break; }
+        let done = true;
+        for(let el of dp){
+          if(el < -2){ done = false; break; }
+        }
+
+        if(done) break;
       }
+      console.log(`[DEBUG] vs5_sel success in attempt ${attempt}`);
       
       // Update table
       for(let i = 0; i < 5; i++){
